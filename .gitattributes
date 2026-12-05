@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# Keep imported data and historical result bytes identical across platforms.
+data/*.csv -text whitespace=cr-at-eol
+# Historical Markdown uses intentional two-space line breaks.
+reports/*.md whitespace=-blank-at-eol
