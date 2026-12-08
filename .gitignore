@@ -11,16 +11,5 @@ __pycache__/
 Thumbs.db
 .env
 .env.*
-output/
-output_v2/
-output_real/
-*.joblib
-*.pkl
 *.log
-data/original/
-results/
-*.xlsx
-*.png
-*.pdf
-*.html
-*.json
+~$*.xlsx

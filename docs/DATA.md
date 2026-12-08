@@ -1,63 +1,61 @@
-# CSV 数据说明
+# Data guide
 
-## 文件与用途
+## Standard samples
 
-| CSV | 来源工作簿 / 工作表（Excel 未上传） | 行数 | 用途 |
-|---|---|---:|---|
-| [ECL_features_Pearson.csv](../data/ECL_features_Pearson.csv) | ECL_features_Pearson.xlsx / Features | 408 | v1，8 浓度 × 51 |
-| [ECL_features.csv](../data/ECL_features.csv) | ECL_features.xlsx / Features | 400 | v2/v3，8 浓度 × 50 |
-| [ECL_feature_real.csv](../data/ECL_feature_real.csv) | ECL feature-real.xlsx / Sheet1 | 24 | 实际样品，4 浓度 × 6 |
-| [processed_data.csv](../data/processed_data.csv) | 原项目已有预处理输出 | 408 | v1 派生数据 |
+File: [ECL_features.xlsx](../ECL_features.xlsx), worksheet Features.
 
-三份导出 CSV 为 UTF-8，首行为列名，各 9 列；预处理文件共 14 列。导出保留原 Excel 的行序、已保存单元格数值和标签，未筛选、归一化或纠正标签。Excel 的 Pearson 工作表不参与训练，未导出。
+The table contains 400 rows: 50 replicates at each of eight lgC levels.
 
-## 字段
-
-| 字段 | 含义 |
+| Column | Field |
 |---|---|
-| Imax | 峰值发光强度 |
-| trise | 上升时间 |
-| tdecay | 衰减时间 |
-| tpeak | 达峰时间 |
-| RiseSlope | 上升斜率 |
-| DecaySlope | 衰减斜率，原文件为负值 |
-| FWHM | 半峰宽 |
-| AUC | 曲线下面积 |
-| lgC | 标准品对数浓度，回归目标 |
-| 加标lgC | 实际样品加标对数浓度，用于预测后评价 |
+| 1 | Imax |
+| 2 | trise |
+| 3 | tdecay |
+| 4 | tpeak |
+| 5 | RiseSlope |
+| 6 | DecaySlope |
+| 7 | FWHM |
+| 8 | AUC |
+| 9 | lgC |
 
-代码按 `C = 10 ** lgC` 换算浓度。原始表未注明靶标名称和浓度单位，以实验记录为准，不补造单位。当前 CSV 未提供完整原始时序、批次或独立样本编号。
+Concentration levels: -3, -2, -1.3, -1, -0.3, 0, 1 and 1.6.
 
-标准品浓度：`[-3, -2, -1.3, -1, -0.3, 0, 1, 1.6]`；实际加标浓度：`[-3, -2, -1, 0.3]`。
+The script splits each concentration group into 35 training rows and 15 test rows.
 
-## 两份标准品的标签差异
+## Real samples
 
-相同 8 项特征在两份数据中存在不同 lgC 标注。Imax 仅供查找，**不是唯一 ID**，应同时比较 8 个特征。
+File: [ECL feature-real.xlsx](../ECL%20feature-real.xlsx), worksheet Sheet1.
 
-| Imax | 408 行数据的 lgC | 400 行数据的 lgC |
+The table contains 24 rows, identified by Sample values Count1 through Count24.
+
+| Columns | Contents |
+|---|---|
+| 1 | Sample identifier |
+| 2-9 | The eight ECL features, in the order listed above |
+| 10 | Spiked lgC |
+| 11 | Matrix |
+
+The matrices are peanut oil and milk. Each matrix has three replicates at each of four concentrations.
+
+| Spiked lgC | Concentration, ng/mL | Concentration, pg/mL |
 |---:|---:|---:|
-| 1064 | -1.0 | -2.0 |
-| 3698 | -0.3 | 0.0 |
-| 4616 | 1.6 | 1.0 |
-| 4634 | 1.6 | 1.0 |
-| 4713 | 1.0 | 1.6 |
-| 4729 | 1.0 | 1.6 |
+| -2.823 | 0.001503142 | 1.503142 |
+| -1.823 | 0.015031420 | 15.031420 |
+| -0.823 | 0.150314197 | 150.314197 |
+| 0.176 | 1.499684836 | 1499.684836 |
 
-忽略浮点保存精度差异后，400 行中的 394 行特征与标签均对应，另 6 行特征对应但标签不同。本次保留原标签，需回实验记录核实哪个版本正确。因此 v1/v2 并非仅改变验证策略的严格对照。
+## Calculations
 
-## 来源与校验
+    C_ngmL = 10 ** lgC
+    C_pgmL = C_ngmL * 1000
+    Recovery_pct = 100 * predicted_C_ngmL / spiked_C_ngmL
+    Recovery_RSD_pct = 100 * sample_SD(recovery) / abs(mean(recovery))
+    Signal_RSD_pct = 100 * sample_SD(Imax) / abs(mean(Imax))
 
-[manifest.csv](../data/manifest.csv) 记录文件名、行列数、SHA-256 及来源工作表。仓库自带的文件检查不需要 Excel：
+Sample standard deviations use ddof=1. The two RSD values describe different quantities: recovery and measured Imax.
 
-```bash
-python tools/verify_project.py
-```
+The script uses 0.03 ng/mL as the traditional-method LOD reference and writes the corresponding status columns in the real-sample prediction table.
 
-若自行持有原始 Excel，可指定本机目录对照单元格值，或重新导出：
+## Result row mapping
 
-```bash
-python tools/verify_project.py --source-dir "path/to/private/excel-directory"
-python tools/export_datasets.py --source-dir "path/to/private/excel-directory"
-```
-
-这些工具不训练模型；重新导出会更新三份 CSV 和 manifest.csv。重新运行预处理也可能改变派生 CSV 的浮点序列化，现有 SHA-256 用于识别发布时的数据快照。
+Rows in real_prediction_comparison.csv follow Sheet1 order. Use the Sample column from the input workbook when assigning sample identifiers. The result table includes Imax, matrix and spiked concentration for matching rows.

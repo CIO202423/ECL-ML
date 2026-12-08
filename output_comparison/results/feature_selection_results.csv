@@ -1,0 +1,9 @@
+Feature,RFECV_Ranking,Selected
+Imax,1,Yes
+trise,1,Yes
+FWHM,1,Yes
+AUC,1,Yes
+DecaySlope,2,No
+RiseSlope,3,No
+tdecay,4,No
+tpeak,5,No

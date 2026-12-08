@@ -1,0 +1,5 @@
+Model,Train_Recovery_Mean_%,Train_Recovery_Std_%,Train_Recovery_RSD_%,Test_Recovery_Mean_%,Test_Recovery_Std_%,Test_Recovery_RSD_%
+LR,113.37,54.51,48.08,112.64,54.32,48.22
+SVR,103.21,29.52,28.6,102.35,29.02,28.35
+RF,101.17,18.05,17.84,101.42,19.81,19.53
+GPR,101.5,19.61,19.32,101.86,21.51,21.11

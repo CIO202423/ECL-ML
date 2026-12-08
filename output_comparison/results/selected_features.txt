@@ -1,0 +1,6 @@
+Total features: 8
+Selected features (4): ['Imax', 'trise', 'FWHM', 'AUC']
+Feature rankings: {'Imax': np.int64(1), 'trise': np.int64(1), 'tdecay': np.int64(4), 'tpeak': np.int64(5), 'RiseSlope': np.int64(3), 'DecaySlope': np.int64(2), 'FWHM': np.int64(1), 'AUC': np.int64(1)}
+
+Best multi-feature model: RF (R2=0.9983)
+Best single-feature model: RF (R2=0.9983)

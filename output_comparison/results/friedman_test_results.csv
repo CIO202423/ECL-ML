@@ -1,0 +1,7 @@
+Model,Multi_Mean_Rank,Single_Mean_Rank
+LR,3.5,3.692
+SVR,2.867,3.083
+RF,1.042,1.042
+GPR,2.592,2.183
+Friedman_Test,235.41,287.09
+Friedman_p_value,9.35521455426442e-51,6.189457861713202e-62

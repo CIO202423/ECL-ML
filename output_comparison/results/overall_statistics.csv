@@ -1,0 +1,11 @@
+Metric,Value
+Multi_Best_Model,RF
+Single_Best_Model,RF
+Multi_Best_R2,0.9983
+Single_Best_R2,0.9983
+Multi_Best_RMSE,0.0579
+Single_Best_RMSE,0.0587
+Multi_Best_MAE,0.0122
+Single_Best_MAE,0.0118
+Selected_Features_Count,4
+Selected_Features,"Imax, trise, FWHM, AUC"
