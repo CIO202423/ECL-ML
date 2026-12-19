@@ -575,7 +575,7 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
 
     # Traditional ECL method LOD (ng/mL)
     # Update this value if the experimentally established LOD changes.
-    TRADITIONAL_LOD_NG_ML = 0.03
+    TRADITIONAL_LOD_NG_ML = 0.000453
 
     # Flag predictions relative to the traditional method LOD.
     # These flags do not establish a validated ML LOD or LOQ.

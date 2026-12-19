@@ -54,7 +54,7 @@ The matrices are peanut oil and milk. Each matrix has three replicates at each o
 
 Sample standard deviations use ddof=1. The two RSD values describe different quantities: recovery and measured Imax.
 
-The script uses 0.03 ng/mL as the traditional-method LOD reference and writes the corresponding status columns in the real-sample prediction table.
+The script uses 0.000453 ng/mL as the traditional-method LOD reference and writes the corresponding status columns in the real-sample prediction table.
 
 ## Result row mapping
 
