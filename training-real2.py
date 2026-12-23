@@ -72,6 +72,7 @@ for d in [RESULT_DIR, MODEL_DIR]:
 # Original 8 ECL kinetics features
 FEATURE_COLS = ["Imax", "trise", "tdecay", "tpeak", "RiseSlope", "DecaySlope", "FWHM", "AUC"]
 TARGET = "lgC"
+ACTUAL_SPIKED_COL = "Spiked_pgmL_actual"
 RANDOM_SEED = 42
 TRAIN_RATIO = 0.7  # 70% training = 280 samples, 30% test = 120 samples
 
@@ -530,6 +531,11 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
     """Predict real samples with matrix type differentiation and pg/mL concentration display."""
 
     df_real = pd.read_excel(str(REAL_FILE), sheet_name="Sheet1")
+    if ACTUAL_SPIKED_COL not in df_real.columns:
+        raise ValueError(f"{REAL_FILE.name} Sheet1 requires {ACTUAL_SPIKED_COL} (pg/mL)")
+    spiked_pgmL = pd.to_numeric(df_real[ACTUAL_SPIKED_COL], errors="coerce").to_numpy(dtype=float)
+    if not (np.isfinite(spiked_pgmL) & (spiked_pgmL > 0)).all():
+        raise ValueError(f"{ACTUAL_SPIKED_COL} must contain finite concentrations above zero")
     y_spiked = df_real["加标lgC"].values
 
     if "基质" in df_real.columns:
@@ -556,22 +562,23 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
         single_preds[name] = single_models[name]["model"].predict(X_real_single_scaled).ravel()
 
     df_out = df_real.copy()
+    df_out["Spiked_Conc_pgmL"] = spiked_pgmL
+    df_out["Spiked_Conc_ngmL"] = spiked_pgmL / 1000.0
 
     for name in ["LR", "SVR", "RF", "GPR"]:
         df_out[f"Multi_Pred_{name}_lgC"] = multi_preds[name]
         df_out[f"Multi_Pred_{name}_Conc_ngmL"] = np.power(10, multi_preds[name])
-        df_out[f"Multi_Pred_{name}_Conc_pgmL"] = np.power(10, multi_preds[name]) * 1000
-        df_out[f"Multi_Recovery_{name}_pct"] = (np.power(10, multi_preds[name]) / np.power(10, y_spiked)) * 100
+        pred_pgmL = df_out[f"Multi_Pred_{name}_Conc_ngmL"] * 1000.0
+        df_out[f"Multi_Pred_{name}_Conc_pgmL"] = pred_pgmL
+        df_out[f"Multi_Recovery_{name}_pct"] = pred_pgmL / spiked_pgmL * 100.0
         df_out[f"Multi_AbsErr_{name}_lgC"] = np.abs(multi_preds[name] - y_spiked)
 
         df_out[f"Single_Pred_{name}_lgC"] = single_preds[name]
         df_out[f"Single_Pred_{name}_Conc_ngmL"] = np.power(10, single_preds[name])
-        df_out[f"Single_Pred_{name}_Conc_pgmL"] = np.power(10, single_preds[name]) * 1000
-        df_out[f"Single_Recovery_{name}_pct"] = (np.power(10, single_preds[name]) / np.power(10, y_spiked)) * 100
+        pred_pgmL = df_out[f"Single_Pred_{name}_Conc_ngmL"] * 1000.0
+        df_out[f"Single_Pred_{name}_Conc_pgmL"] = pred_pgmL
+        df_out[f"Single_Recovery_{name}_pct"] = pred_pgmL / spiked_pgmL * 100.0
         df_out[f"Single_AbsErr_{name}_lgC"] = np.abs(single_preds[name] - y_spiked)
-
-    df_out["Spiked_Conc_ngmL"] = np.power(10, df_out["加标lgC"])
-    df_out["Spiked_Conc_pgmL"] = np.power(10, df_out["加标lgC"]) * 1000
 
     # Traditional ECL method LOD (ng/mL)
     # Update this value if the experimentally established LOD changes.
@@ -627,9 +634,8 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
         print(header)
         print("-" * (9 + 4 * 48))
 
-        for conc in sorted(df_matrix["加标lgC"].unique()):
-            sub = df_matrix[df_matrix["加标lgC"] == conc]
-            spiked_pgmL = np.power(10, conc) * 1000
+        for spiked_pgmL, sub in df_matrix.groupby("Spiked_Conc_pgmL"):
+            conc = np.log10(spiked_pgmL / 1000.0)
             line = f"{conc:>6.1f} {len(sub):>3d} {spiked_pgmL:>14.2f}"
 
             for name in ["LR", "SVR", "RF", "GPR"]:
@@ -648,9 +654,8 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
         print(header)
         print("-" * (9 + 4 * 48))
 
-        for conc in sorted(df_matrix["加标lgC"].unique()):
-            sub = df_matrix[df_matrix["加标lgC"] == conc]
-            spiked_pgmL = np.power(10, conc) * 1000
+        for spiked_pgmL, sub in df_matrix.groupby("Spiked_Conc_pgmL"):
+            conc = np.log10(spiked_pgmL / 1000.0)
             line = f"{conc:>6.1f} {len(sub):>3d} {spiked_pgmL:>14.2f}"
 
             for name in ["LR", "SVR", "RF", "GPR"]:
@@ -673,9 +678,8 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
     print(header)
     print("-" * (9 + 4 * 48))
 
-    for conc in sorted(df_out["加标lgC"].unique()):
-        sub = df_out[df_out["加标lgC"] == conc]
-        spiked_pgmL = np.power(10, conc) * 1000
+    for spiked_pgmL, sub in df_out.groupby("Spiked_Conc_pgmL"):
+        conc = np.log10(spiked_pgmL / 1000.0)
         line = f"{conc:>6.1f} {len(sub):>3d} {spiked_pgmL:>14.2f}"
 
         for name in ["LR", "SVR", "RF", "GPR"]:
@@ -694,9 +698,8 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
     print(header)
     print("-" * (9 + 4 * 48))
 
-    for conc in sorted(df_out["加标lgC"].unique()):
-        sub = df_out[df_out["加标lgC"] == conc]
-        spiked_pgmL = np.power(10, conc) * 1000
+    for spiked_pgmL, sub in df_out.groupby("Spiked_Conc_pgmL"):
+        conc = np.log10(spiked_pgmL / 1000.0)
         line = f"{conc:>6.1f} {len(sub):>3d} {spiked_pgmL:>14.2f}"
 
         for name in ["LR", "SVR", "RF", "GPR"]:
@@ -753,13 +756,12 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
     summary_by_matrix = []
     for matrix in sorted(df_out[matrix_col].unique()):
         df_matrix = df_out[df_out[matrix_col] == matrix]
-        for conc in sorted(df_matrix["加标lgC"].unique()):
-            sub = df_matrix[df_matrix["加标lgC"] == conc]
+        for spiked_pgmL, sub in df_matrix.groupby("Spiked_Conc_pgmL"):
             row = {
                 "Matrix": matrix,
-                "lgC": conc,
-                "Spiked_Conc_ngmL": np.power(10, conc),
-                "Spiked_Conc_pgmL": np.power(10, conc) * 1000,
+                "lgC": np.log10(spiked_pgmL / 1000.0),
+                "Spiked_Conc_ngmL": spiked_pgmL / 1000.0,
+                "Spiked_Conc_pgmL": spiked_pgmL,
                 "N": len(sub)
             }
             for name in ["LR", "SVR", "RF", "GPR"]:
@@ -781,11 +783,10 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
     print(f"[Save] Summary by matrix saved to real_sample_summary_by_matrix.csv")
 
     conc_table = []
-    for conc in sorted(df_out["加标lgC"].unique()):
-        sub_all = df_out[df_out["加标lgC"] == conc]
+    for spiked_pgmL, sub_all in df_out.groupby("Spiked_Conc_pgmL"):
         row = {
-            "lgC": conc,
-            "Spiked_Conc_pgmL": np.power(10, conc) * 1000,
+            "lgC": np.log10(spiked_pgmL / 1000.0),
+            "Spiked_Conc_pgmL": spiked_pgmL,
             "N": len(sub_all),
         }
 
@@ -802,7 +803,7 @@ def predict_real_samples(multi_models, multi_scaler, single_models, single_scale
                 calc_recovery_rsd(sub_all[f"Single_Recovery_{name}_pct"]), 2)
 
         for matrix in sorted(df_out[matrix_col].unique()):
-            sub_matrix = df_out[(df_out["加标lgC"] == conc) & (df_out[matrix_col] == matrix)]
+            sub_matrix = sub_all[sub_all[matrix_col] == matrix]
             if len(sub_matrix) > 0:
                 imax_vals = sub_matrix["Imax"].values
                 row[f"Imax_Signal_RSD_{matrix}_%"] = round(calc_signal_rsd(imax_vals), 2)
@@ -1106,9 +1107,12 @@ def export_detailed_results(multi_results, single_results, multi_mean_ranks, sin
 
     # 4. Real sample recovery comparison
     recovery_comparison = []
-    for conc in sorted(df_real["加标lgC"].unique()):
-        sub = df_real[df_real["加标lgC"] == conc]
-        row = {"lgC": conc, "N": len(sub)}
+    for spiked_pgmL, sub in df_real.groupby("Spiked_Conc_pgmL"):
+        row = {
+            "lgC": np.log10(spiked_pgmL / 1000.0),
+            "Spiked_Conc_pgmL": spiked_pgmL,
+            "N": len(sub),
+        }
 
         for name in ["LR", "SVR", "RF", "GPR"]:
             rec_multi = sub[f"Multi_Recovery_{name}_pct"]

@@ -32,25 +32,27 @@ The table contains 24 rows, identified by Sample values Count1 through Count24.
 |---|---|
 | 1 | Sample identifier |
 | 2-9 | The eight ECL features, in the order listed above |
-| 10 | Spiked lgC |
-| 11 | Matrix |
+| 10 | Spiked_pgmL_actual, actual spiked concentration in pg/mL |
+| 11 | Spiked lgC, log10 of the spiked concentration in ng/mL |
+| 12 | Matrix |
 
 The matrices are peanut oil and milk. Each matrix has three replicates at each of four concentrations.
 
 | Spiked lgC | Concentration, ng/mL | Concentration, pg/mL |
 |---:|---:|---:|
-| -2.823 | 0.001503142 | 1.503142 |
-| -1.823 | 0.015031420 | 15.031420 |
-| -0.823 | 0.150314197 | 150.314197 |
-| 0.176 | 1.499684836 | 1499.684836 |
+| -2.823909 | 0.0015 | 1.5 |
+| -1.823909 | 0.015 | 15 |
+| -0.823909 | 0.15 | 150 |
+| 0.176091 | 1.5 | 1500 |
 
 ## Calculations
 
-    C_ngmL = 10 ** lgC
-    C_pgmL = C_ngmL * 1000
-    Recovery_pct = 100 * predicted_C_ngmL / spiked_C_ngmL
+    predicted_C_pgmL = 10 ** predicted_lgC * 1000
+    Recovery_pct = 100 * predicted_C_pgmL / Spiked_pgmL_actual
     Recovery_RSD_pct = 100 * sample_SD(recovery) / abs(mean(recovery))
     Signal_RSD_pct = 100 * sample_SD(Imax) / abs(mean(Imax))
+
+Real-sample recovery and concentration grouping use the spreadsheet’s actual spiked concentration. Calculations use the full prediction precision, with rounding applied only for display.
 
 Sample standard deviations use ddof=1. The two RSD values describe different quantities: recovery and measured Imax.
 
